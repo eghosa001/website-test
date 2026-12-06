@@ -4,7 +4,7 @@ Early development preview of the football-first platform described in [the maste
 
 ## Run locally
 
-Requires Node.js 22.12+ and npm.
+Requires Node.js 22.13+ and npm.
 
 ~~~sh
 npm install
@@ -23,7 +23,7 @@ npm run build
 
 Copy .env.example to .env.local. After confirming football-data.org rights, coverage and plan latency, set FOOTBALL_DATA_ENABLED=true and FOOTBALL_DATA_TOKEN to a server-side credential. The adapter uses the documented v4 matches endpoint and X-Auth-Token header. Never commit the token. Free data may be delayed. Enabling a feed does not certify accuracy or commercial usage rights. Failures return unavailable/stale data, not fake scores.
 
-The preview uses a bounded process-local cache, request coalescing, throttle and cooldown. These do not guarantee account-wide quotas across instances; the shared ingestion coordinator and persistent store are mandatory before production. The public date range is bounded to +/-30 days. No production deployment or indexing enabled.
+The website reads a persistent local SQLite snapshot store. Only the separate ingestion command contacts the provider. The database enforces a shared daily quota and minimum interval across processes on the same filesystem. A distributed coordinator and D1 deployment remain production gates. The public date range is bounded to +/-30 days. No production deployment or indexing enabled.
 
 ## Included
 
@@ -31,4 +31,16 @@ Responsive original dashboard, date navigation, status filters, competition sele
 
 ## Next gates
 
-Validate PitchAPI and alternatives in actual live matches; establish licensed coverage, quota and delay measurements; add D1 schema and migrations, globally coordinated ingestion, event reconciliation and browser tests. Then build match timelines, lineups, standings and notifications. See [implementation status](docs/implementation-status.md).
+Validate PitchAPI and alternatives in actual live matches; establish licensed coverage, quota and delay measurements; validate D1 migration compatibility, globally coordinated ingestion, event reconciliation and browser tests. Then build match timelines, lineups, standings and notifications. See [implementation status](docs/implementation-status.md).
+
+## Persistent ingestion preview
+
+For authorized local evaluation only, set FOOTBALL_DATA_ENABLED=true in both processes and configure the same FOOTBALL_DB_PATH. Provide FOOTBALL_DATA_TOKEN only to the ingestion process where possible; the web server does not use it.
+
+~~~sh
+npm run sync
+npm run sync -- 2026-12-06
+npm run sync:watch
+~~~
+
+The watch command refreshes today's WAT snapshot approximately every 90 seconds; other dates require an explicit operator sync. It is a foreground local process, not a deployed scheduler. Set FOOTBALL_DAILY_BUDGET and FOOTBALL_MIN_INTERVAL_MS to values permitted by your plan; the default budget is 1000 and minimum interval 12 seconds. SQLite protects only processes sharing the same database file. Persistent disk and provider storage rights are required. No new Cloudflare resources have been provisioned. Snapshots older than 180 seconds are visibly stale; future/historical freshness policies will be refined.
