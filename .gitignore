@@ -9,3 +9,6 @@ data/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+preview/.next/
+preview/out/
+preview/next-env.d.ts

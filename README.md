@@ -44,3 +44,7 @@ npm run sync:watch
 ~~~
 
 The watch command refreshes today's WAT snapshot approximately every 90 seconds; other dates require an explicit operator sync. It is a foreground local process, not a deployed scheduler. Set FOOTBALL_DAILY_BUDGET and FOOTBALL_MIN_INTERVAL_MS to values permitted by your plan; the default budget is 1000 and minimum interval 12 seconds. SQLite protects only processes sharing the same database file. Persistent disk and provider storage rights are required. No new Cloudflare resources have been provisioned. Snapshots older than 180 seconds are visibly stale; future/historical freshness policies will be refined.
+
+## GitHub Pages preview
+
+The static review app reuses the production dashboard and CSS without the database, server routes or provider credentials. It has fictional data and client-side date changes, search, filters, favourites, theme and match selection. The preview uses the /website-test base path. Run npm run build:pages to generate preview/out. The GitHub Pages workflow builds and uploads that directory from main. First-time setup requires Settings > Pages > Source > GitHub Actions if Pages is not enabled. This is a public UI demo, not a live score service.
