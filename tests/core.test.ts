@@ -1,0 +1,13 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { validDate,shiftDate,dateKey,filterMatches,groupMatches,displayScore } from "../packages/football-core/model.ts";
+import { demoFeed } from "../packages/data-providers/demo.ts";
+import { normalizeMatch,normalizeResponse } from "../packages/data-providers/football-data.ts";
+const date="2026-12-06",now=new Date("2026-12-06T11:00:00Z");
+const example={id:7,utcDate:"2026-12-06T12:00:00Z",status:"IN_PLAY",minute:54,homeTeam:{name:"Home"},awayTeam:{name:"Away"},area:{name:"England"},competition:{name:"League"},score:{fullTime:{home:0,away:1}}};
+test("calendar validation and WAT midnight",()=>{assert.equal(validDate("2026-02-30"),false);assert.equal(validDate(date),true);assert.equal(shiftDate("2026-12-31",1),"2027-01-01");assert.equal(dateKey(new Date("2026-12-05T23:30:00Z")),date)});
+test("demo mode clearly marked and future scores hidden",()=>{const f=demoFeed(date,now);assert.equal(f.source,"demo");assert.match(f.notice,/fictional/);assert.equal(f.updatedAt,null);assert.ok(demoFeed("2026-12-07",now).matches.every(m=>m.status==="scheduled"&&m.homeScore===null))});
+test("filters, groups, favourites",()=>{const m=demoFeed(date,now).matches;assert.equal(filterMatches(m,"live","",[]).length,3);assert.equal(filterMatches(m,"all","arsenal",[]).length,1);assert.equal(filterMatches(m,"favourites","",[m[0].id]).length,1);assert.equal(groupMatches(m).length,6);assert.equal(displayScore(0),"0");assert.equal(displayScore(null),"–")});
+test("provider normalization preserves zero and live status",()=>{const m=normalizeMatch(example);assert.equal(m?.homeScore,0);assert.equal(m?.awayScore,1);assert.equal(m?.status,"live");assert.equal(m?.minute,54)});
+test("missing and unknown data not fabricated",()=>{const m=normalizeMatch({...example,status:"TIMED"});assert.equal(m?.homeScore,null);assert.equal(m?.minute,null);assert.equal(normalizeMatch({}),null);assert.throws(()=>normalizeResponse({}));assert.throws(()=>normalizeResponse({matches:[{}]}));assert.equal(normalizeResponse({matches:[example,example]}).length,1)});
+test("postponed and half-time states",()=>{assert.equal(normalizeMatch({...example,status:"POSTPONED"})?.status,"postponed");assert.equal(normalizeMatch({...example,status:"PAUSED"})?.status,"half-time")});
